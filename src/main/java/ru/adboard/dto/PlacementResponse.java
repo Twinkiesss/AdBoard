@@ -1,7 +1,7 @@
-
 package ru.adboard.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record PlacementResponse(
         Long id,
@@ -17,6 +17,9 @@ public record PlacementResponse(
         int height,
         String color,
         String status,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        List<CellPosition> cells
 ) {
+    public record CellPosition(int rowNum, int colNum) {
+    }
 }

@@ -214,6 +214,7 @@ function App() {
     loadBoard();
     loadPlacements();
     setSelected(null);
+    setSelectedPlacement(null);
     setPrice(null);
     setPlacementStart(null);
   }, [boardId]);
@@ -422,7 +423,7 @@ function App() {
         })
       });
 
-      toast('Рекламное размещение создано');
+      toast('Объявление размещено. Занятые клетки перекрыты, свободные — арендованы.');
       setPlacementStart(null);
       setPlacementTitle('');
 
@@ -437,37 +438,6 @@ function App() {
     }
   }
 
-  async function overlapPlacement() {
-    if (!selectedPlacement) return;
-
-    const title = window.prompt('Название вашего нового объявления');
-
-    if (!title?.trim()) return;
-
-    setBusy(true);
-
-    try {
-      await request(`/placements/${selectedPlacement.id}/overlap`, {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          color: '#E26D8A'
-        })
-      });
-
-      toast('Прямоугольник перекрыт целиком');
-      setSelectedPlacement(null);
-
-      await loadBoard();
-      await loadPlacements();
-      await loadAccount();
-      await loadPublic();
-    } catch (e) {
-      toast(e.message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function markRead(id) {
     try {
@@ -822,29 +792,34 @@ function App() {
 
                         {placements
                           .filter(p => p.status === 'ACTIVE')
-                          .map(p => (
-                            <button
-                              key={`placement-${p.id}`}
-                              className={`placement-rectangle ${
-                                selectedPlacement?.id === p.id ? 'placement-selected' : ''
-                              }`}
-                              style={{
-                                gridColumn: `${p.startCol} / span ${p.width}`,
-                                gridRow: `${p.startRow} / span ${p.height}`,
-                                background: p.color,
-                                zIndex: 3
-                              }}
-                              title={`${p.title} · ${p.width}×${p.height}`}
-                              onClick={() => {
-                                setSelectedPlacement(p);
-                                setSelected(null);
-                                setPlacementStart(null);
-                              }}
-                            >
-                              <b>{p.title}</b>
-                              <span>{p.width} × {p.height}</span>
-                            </button>
-                          ))}
+                          .flatMap(p =>
+                            (p.cells || []).map(cell => (
+                              <button
+                                key={`placement-${p.id}-${cell.rowNum}-${cell.colNum}`}
+                                className={`placement-rectangle ${
+                                  selectedPlacement?.id === p.id ? 'placement-selected' : ''
+                                }`}
+                                style={{
+                                  gridColumn: cell.colNum,
+                                  gridRow: cell.rowNum,
+                                  background: p.color,
+                                  zIndex: 3
+                                }}
+                                title={`${p.title} · ячейка ${cell.rowNum}:${cell.colNum}. Нажмите, чтобы выбрать её началом нового размещения.`}
+                                onClick={() => {
+                                  setSelectedPlacement(p);
+                                  setSelected(null);
+                                  setPlacementStart({
+                                    rowNum: cell.rowNum,
+                                    colNum: cell.colNum
+                                  });
+                                  setPrice(null);
+                                }}
+                              >
+                                <b>{p.title}</b>
+                              </button>
+                            ))
+                          )}
                       </div>
                     </div>
                   ) : (
@@ -870,7 +845,7 @@ function App() {
                     <div className="eyebrow">NEW ADVERTISEMENT</div>
                     <h2>Новое рекламное размещение</h2>
                     <p className="muted">
-                      Выбери свободную начальную ячейку на доске, размеры и цвет объявления.
+                      Выбери любую начальную ячейку и размер области. Занятые клетки будут перекрыты, свободные — арендованы.
                     </p>
                   </div>
 
@@ -932,7 +907,7 @@ function App() {
                     <span>
                       {placementStart
                         ? `Начало: ${placementStart.rowNum}:${placementStart.colNum}`
-                        : 'Нажми на свободную ячейку доски'}
+                        : 'Нажми на любую клетку доски — свободную или занятую'}
                     </span>
 
                     <button
@@ -975,6 +950,10 @@ function App() {
                         value={`${selectedPlacement.startRow}:${selectedPlacement.startCol}`}
                       />
                       <Detail
+                        label="Сейчас занято клеток"
+                        value={selectedPlacement.cells?.length ?? 0}
+                      />
+                      <Detail
                         label="Владелец"
                         value={selectedPlacement.userId}
                       />
@@ -984,25 +963,11 @@ function App() {
                       />
                     </div>
 
-                    {user && selectedPlacement.userId !== user.id && (
-                      <div className="overlap-action">
-                        <div>
-                          <b>Перекрыть весь прямоугольник</b>
-                          <p>
-                            Будут обработаны все ячейки размещения, а прежнему владельцу
-                            начислится компенсация.
-                          </p>
-                        </div>
-
-                        <button
-                          className="button button-primary"
-                          onClick={overlapPlacement}
-                          disabled={busy}
-                        >
-                          Перекрыть {selectedPlacement.width}×{selectedPlacement.height}
-                        </button>
-                      </div>
-                    )}
+                    <p className="muted">
+                      Это объявление занимает {selectedPlacement.cells?.length ?? 0} ячеек.
+                      Чтобы перекрыть только часть, выберите нужную клетку на доске,
+                      задайте размер новой области и нажмите «Разместить объявление».
+                    </p>
                   </section>
                 )}
 

@@ -44,3 +44,13 @@ dist/
 *.log
 .env
 .env.local
+
+# Frontend
+node_modules/
+frontend/node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.local
+.idea/
