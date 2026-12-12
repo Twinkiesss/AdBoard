@@ -11,7 +11,7 @@ import ru.adboard.dto.UserResponse;
 import ru.adboard.entity.UserEntity;
 import ru.adboard.service.UserService;
 import org.springframework.security.access.prepost.PreAuthorize;
-
+import ru.adboard.dto.TopUpRequest;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -55,5 +55,16 @@ public class UserController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(UserResponse.fromEntity(user));
+    }
+
+    @PostMapping("/{id}/top-up")
+    @PreAuthorize("@userAccess.isOwner(#p0, authentication) or hasRole('ADMIN')")
+    public ResponseEntity<BigDecimal> topUp(
+            @PathVariable Long id,
+            @Valid @RequestBody TopUpRequest request
+    ) {
+        return ResponseEntity.ok(
+                userService.topUp(id, request.amount())
+        );
     }
 }

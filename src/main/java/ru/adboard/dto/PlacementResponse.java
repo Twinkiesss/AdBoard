@@ -1,4 +1,22 @@
+
 package ru.adboard.dto;
 
-public class PlacementResponse {
+import java.time.LocalDateTime;
+
+public record PlacementResponse(
+        Long id,
+        Long boardId,
+        Long userId,
+        Long adId,
+        String title,
+        String content,
+        String targetUrl,
+        int startRow,
+        int startCol,
+        int width,
+        int height,
+        String color,
+        String status,
+        LocalDateTime createdAt
+) {
 }

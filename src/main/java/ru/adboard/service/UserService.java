@@ -9,7 +9,8 @@ import ru.adboard.dto.UserRegistrationRequest;
 import ru.adboard.entity.UserEntity;
 import ru.adboard.exception.NotFoundException;
 import ru.adboard.repository.UserRepository;
-
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.math.RoundingMode;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,6 +22,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     public List<UserEntity> findAll() {
         return userRepository.findAll();
@@ -75,5 +77,44 @@ public class UserService {
 
     public BigDecimal getBalance(Long id) {
         return findById(id).getBalance();
+    }
+
+    @Transactional
+    public BigDecimal topUp(Long userId, BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Сумма пополнения должна быть больше нуля"
+            );
+        }
+
+        try {
+            amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException(
+                    "Допускается не более двух знаков после запятой"
+            );
+        }
+
+        int updated = jdbcTemplate.update("""
+            INSERT INTO transactions
+                (user_id, type, amount, balance_after, created_at)
+            SELECT id, 'DEPOSIT', ?, balance + ?, NOW()
+            FROM users
+            WHERE id = ?
+            """,
+                amount, amount, userId
+        );
+
+        if (updated == 0) {
+            throw new NotFoundException(
+                    "Пользователь с id " + userId + " не найден"
+            );
+        }
+
+        return jdbcTemplate.queryForObject(
+                "SELECT balance FROM users WHERE id = ?",
+                BigDecimal.class,
+                userId
+        );
     }
 }

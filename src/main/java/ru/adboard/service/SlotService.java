@@ -73,6 +73,7 @@ public class SlotService {
         );
     }
 
+
     @Transactional
     public SlotEntity save(SlotEntity slot) {
         return slotRepository.save(slot);
