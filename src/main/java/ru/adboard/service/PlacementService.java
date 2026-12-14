@@ -94,12 +94,6 @@ public class PlacementService {
         return result;
     }
 
-    /**
-     * Creates a rectangular placement. Free cells are rented normally;
-     * occupied cells are taken over through the existing perform_overlap
-     * database procedure. The old placement keeps all cells not selected
-     * for the new placement.
-     */
     @Transactional
     public PlacementResponse create(Long userId, PlacementRequest request) {
         if (request.width() < 1 || request.height() < 1 || request.days() < 1) {
@@ -178,7 +172,6 @@ public class PlacementService {
             }
         }
 
-        // Calculate and charge only for the cells that were free before this placement.
         BigDecimal totalPrice = BigDecimal.ZERO;
         for (SlotInfo cell : freeCells) {
             BigDecimal cellPrice = jdbc.queryForObject(
@@ -229,12 +222,10 @@ public class PlacementService {
         LocalDate end = start.plusDays(request.days());
         List<Long> newRentalIds = new ArrayList<>();
 
-        // Remove stale links left by expired rentals before reusing a free cell.
         for (SlotInfo cell : freeCells) {
             jdbc.update("DELETE FROM placement_cells WHERE slot_id = ?", cell.id());
         }
 
-        // Free cells are rented without invoking the overlap procedure.
         for (SlotInfo cell : freeCells) {
             Long rentalId = jdbc.queryForObject("""
                 INSERT INTO rentals
@@ -251,23 +242,28 @@ public class PlacementService {
             newRentalIds.add(rentalId);
         }
 
-        // Occupied cells use the existing database procedure, preserving
-        // its compensation/refund/notification rules.
-        BigDecimal coefficient = new BigDecimal("1.5");
+
         for (OccupiedCell occupied : occupiedCells) {
             Long slotId = occupied.slot().id();
 
-            jdbc.update("CALL perform_overlap(?, ?, ?)", slotId, userId, coefficient);
+            // Коэффициент рассчитывается внутри SQL-процедуры.
+            // Третий параметр оставлен для совместимости.
+            jdbc.update(
+                    "CALL perform_overlap(?, ?, ?)",
+                    slotId,
+                    userId,
+                    BigDecimal.ONE
+            );
 
             Long newRentalId = jdbc.query("""
-                SELECT id
-                FROM rentals
-                WHERE slot_id = ?
-                  AND user_id = ?
-                  AND status = 'ACTIVE'
-                ORDER BY id DESC
-                LIMIT 1
-                """,
+        SELECT id
+        FROM rentals
+        WHERE slot_id = ?
+          AND user_id = ?
+          AND status = 'ACTIVE'
+        ORDER BY id DESC
+        LIMIT 1
+        """,
                     rs -> rs.next() ? rs.getLong("id") : null,
                     slotId,
                     userId
@@ -287,10 +283,14 @@ public class PlacementService {
                     end,
                     newRentalId
             );
+
             newRentalIds.add(newRentalId);
 
-            // The old placement loses only this cell; its other cells remain linked.
-            jdbc.update("DELETE FROM placement_cells WHERE slot_id = ?", slotId);
+            // Удаляем только связь перекрытой клетки со старым объявлением.
+            jdbc.update(
+                    "DELETE FROM placement_cells WHERE slot_id = ?",
+                    slotId
+            );
         }
 
         if (newRentalIds.isEmpty()) {

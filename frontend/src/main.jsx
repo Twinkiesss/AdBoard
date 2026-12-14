@@ -547,15 +547,6 @@ function App() {
           </nav>
 
           <div className="sidebar-bottom">
-            <div className="help-card">
-              <div className="help-icon"><CircleHelp size={18}/></div>
-              <b>Нужна помощь?</b>
-              <p>Документация API доступна в Swagger.</p>
-              <a href="/swagger-ui/index.html" target="_blank" rel="noreferrer">
-                Открыть Swagger <ExternalLink size={12}/>
-              </a>
-            </div>
-
             {user ? (
               <div className="user-mini">
                 <div className="avatar">{user.login?.slice(0, 1).toUpperCase()}</div>
