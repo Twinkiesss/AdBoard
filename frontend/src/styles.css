@@ -1093,21 +1093,22 @@ tbody tr:hover {
 .placement-rectangle {
   min-width: 0;
   min-height: 0;
-  margin: 2px;
-  border: 2px solid rgba(255, 255, 255, .8);
-  border-radius: 8px;
   color: #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 6px;
   overflow: hidden;
   cursor: pointer;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .28);
   text-shadow: 0 1px 3px rgba(0, 0, 0, .5);
 }
+
+.placement-rectangle:hover,
+.placement-rectangle.placement-selected {
+  filter: brightness(1.12);
+}
+
 
 .placement-rectangle b {
   font-size: 12px;
@@ -1117,13 +1118,6 @@ tbody tr:hover {
 
 .placement-rectangle span {
   font-size: 10px;
-}
-
-.placement-rectangle:hover,
-.placement-rectangle.placement-selected {
-  filter: brightness(1.15);
-  outline: 3px solid #fff;
-  outline-offset: -4px;
 }
 
 .placement-form {

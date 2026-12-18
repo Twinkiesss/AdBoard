@@ -815,58 +815,109 @@ function App() {
                               gridRow: slot.rowNum
                             }}
                           >
-                            <span>{slot.rowNum}:{slot.colNum}</span>
-                          </button>
-                        ))}
+                                                        <span>{slot.rowNum}:{slot.colNum}</span>
+                                                      </button>
+                                                    ))}
 
-                        {placements
-                          .filter(p => p.status === 'ACTIVE')
-                          .flatMap(p =>
-                            (p.cells || []).map(cell => (
-                              <button
-                                key={`placement-${p.id}-${cell.rowNum}-${cell.colNum}`}
-                                className={`placement-rectangle ${
-                                  selectedPlacement?.id === p.id ? 'placement-selected' : ''
-                                }`}
-                                style={{
-                                  gridColumn: cell.colNum,
-                                  gridRow: cell.rowNum,
-                                  backgroundColor: p.color || '#7667E8',
-                                  backgroundImage: p.imageUrl
-                                    ? `url("${p.imageUrl}")`
-                                    : 'none',
-                                  backgroundSize: p.imageUrl
-                                    ? `${p.width * 100}% ${p.height * 100}%`
-                                    : 'auto',
-                                  backgroundPosition: p.imageUrl
-                                    ? `${p.width > 1
-                                        ? ((cell.colNum - p.startCol) / (p.width - 1)) * 100
-                                        : 0}% ${p.height > 1
-                                        ? ((cell.rowNum - p.startRow) / (p.height - 1)) * 100
-                                        : 0}%`
-                                    : 'center',
-                                  backgroundRepeat: 'no-repeat',
-                                  padding: 0,
-                                  overflow: 'hidden',
-                                  zIndex: 3
-                                }}
-                                title={`${p.title} · ячейка ${cell.rowNum}:${cell.colNum}. Нажмите, чтобы выбрать её началом нового размещения.`}
-                                onClick={() => {
-                                  setSelectedPlacement(p);
-                                  setSelected(null);
-                                  setPlacementStart({
-                                    rowNum: cell.rowNum,
-                                    colNum: cell.colNum
-                                  });
-                                  setPrice(null);
-                                }}
-                              >
-                                {!p.imageUrl && <b>{p.title}</b>}
-                              </button>
-                            ))
-                          )}
-                      </div>
-                    </div>
+                                                    {placements
+                                                      .filter(p => p.status === 'ACTIVE')
+                                                      .flatMap(p => {
+                                                        const cellSet = new Set(
+                                                          (p.cells || []).map(c => `${c.rowNum}:${c.colNum}`)
+                                                        );
+
+                                                        return (p.cells || []).map(cell => {
+                                                          const hasTop = cellSet.has(`${cell.rowNum - 1}:${cell.colNum}`);
+                                                          const hasBottom = cellSet.has(`${cell.rowNum + 1}:${cell.colNum}`);
+                                                          const hasLeft = cellSet.has(`${cell.rowNum}:${cell.colNum - 1}`);
+                                                          const hasRight = cellSet.has(`${cell.rowNum}:${cell.colNum + 1}`);
+
+                                                          const borderColor =
+                                                            selectedPlacement?.id === p.id
+                                                              ? '#ffffff'
+                                                              : 'rgba(255, 255, 255, 0.8)';
+
+                                                          const borderStyle = {
+                                                            borderTop: hasTop ? 'none' : `2px solid ${borderColor}`,
+                                                            borderBottom: hasBottom ? 'none' : `2px solid ${borderColor}`,
+                                                            borderLeft: hasLeft ? 'none' : `2px solid ${borderColor}`,
+                                                            borderRight: hasRight ? 'none' : `2px solid ${borderColor}`,
+                                                            borderRadius: [
+                                                              !hasTop && !hasLeft ? '8px' : '0px',
+                                                              !hasTop && !hasRight ? '8px' : '0px',
+                                                              !hasBottom && !hasRight ? '8px' : '0px',
+                                                              !hasBottom && !hasLeft ? '8px' : '0px'
+                                                            ].join(' '),
+                                                            marginTop: hasTop ? '-3px' : '2px',
+                                                            marginBottom: hasBottom ? '-3px' : '2px',
+                                                            marginLeft: hasLeft ? '-3px' : '2px',
+                                                            marginRight: hasRight ? '-3px' : '2px'
+                                                          };
+
+                                                          const colOffset = cell.colNum - p.startCol;
+                                                          const rowOffset = cell.rowNum - p.startRow;
+
+                                                          return (
+                                                            <button
+                                                              key={`placement-${p.id}-${cell.rowNum}-${cell.colNum}`}
+                                                              className={`placement-rectangle ${
+                                                                selectedPlacement?.id === p.id ? 'placement-selected' : ''
+                                                              }`}
+                                                              style={{
+                                                                gridColumn: cell.colNum,
+                                                                gridRow: cell.rowNum,
+                                                                backgroundColor: p.color || '#7667E8',
+                                                                position: 'relative',
+                                                                padding: 0,
+                                                                overflow: 'hidden',
+                                                                zIndex: 3,
+                                                                ...borderStyle
+                                                              }}
+                                                              title={`${p.title} · ячейка ${cell.rowNum}:${cell.colNum}. Нажмите, чтобы выбрать её началом нового размещения.`}
+                                                              onClick={() => {
+                                                                setSelectedPlacement(p);
+                                                                setSelected(null);
+                                                                setPlacementStart({
+                                                                  rowNum: cell.rowNum,
+                                                                  colNum: cell.colNum
+                                                                });
+                                                                setPrice(null);
+                                                              }}
+                                                            >
+                                                              {p.imageUrl ? (
+                                                                <img
+                                                                  src={p.imageUrl}
+                                                                  alt={p.title}
+                                                                  draggable={false}
+                                                                  style={{
+                                                                    position: 'absolute',
+                                                                    pointerEvents: 'none',
+                                                                    maxWidth: 'none',
+                                                                    width: `calc(${p.width * 100}% + ${(p.width - 1) * 5}px - ${
+                                                                      (hasLeft ? 3 : -2) + (hasRight ? 3 : -2)
+                                                                    }px)`,
+                                                                    height: `calc(${p.height * 100}% + ${(p.height - 1) * 5}px - ${
+                                                                      (hasTop ? 3 : -2) + (hasBottom ? 3 : -2)
+                                                                    }px)`,
+                                                                    left: `calc(${-colOffset * 100}% - ${colOffset * 5}px + ${
+                                                                      hasLeft ? 3 : -2
+                                                                    }px)`,
+                                                                    top: `calc(${-rowOffset * 100}% - ${rowOffset * 5}px + ${
+                                                                      hasTop ? 3 : -2
+                                                                    }px)`,
+                                                                    objectFit: 'cover'
+                                                                  }}
+                                                                />
+                                                              ) : (
+                                                                <b>{p.title}</b>
+                                                              )}
+                                                            </button>
+                                                          );
+                                                        });
+                                                      })}
+                                                  </div>
+                                                </div>
+
                   ) : (
                     <Empty
                       title="Слоты не найдены"
