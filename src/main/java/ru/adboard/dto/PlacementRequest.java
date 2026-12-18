@@ -1,4 +1,3 @@
-
 package ru.adboard.dto;
 
 import jakarta.validation.constraints.Max;
@@ -19,6 +18,8 @@ public record PlacementRequest(
         @Size(max = 2000) String content,
         @Pattern(regexp = "^#[0-9A-Fa-f]{6}$")
         String color,
-        @Size(max = 512) String targetUrl
+        @Size(max = 512) String targetUrl,
+        @Pattern(regexp = "^/api/uploads/images/[a-f0-9-]+\\.jpg$")
+        @Size(max = 512) String imageUrl
 ) {
 }

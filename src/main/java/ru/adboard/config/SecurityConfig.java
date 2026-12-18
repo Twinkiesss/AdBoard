@@ -52,7 +52,8 @@ public class SecurityConfig {
                                 "/api/boards/**",
                                 "/api/slots/**",
                                 "/api/ads/**",
-                                "/api/placements/board/**"
+                                "/api/placements/board/**",
+                                "/api/uploads/images/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

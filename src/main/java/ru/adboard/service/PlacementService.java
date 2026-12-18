@@ -25,7 +25,7 @@ public class PlacementService {
     public List<PlacementResponse> findByBoard(Long boardId) {
         List<PlacementResponse> placements = jdbc.query("""
             SELECT p.id, p.board_id, p.user_id, p.ad_id,
-                   a.title, a.content, a.target_url,
+                   a.title, a.content, a.target_url, a.image_url,
                    p.start_row, p.start_col, p.width, p.height,
                    p.color, p.status, p.created_at
             FROM ad_placements p
@@ -41,6 +41,7 @@ public class PlacementService {
                         rs.getString("title"),
                         rs.getString("content"),
                         rs.getString("target_url"),
+                        rs.getString("image_url"),
                         rs.getInt("start_row"),
                         rs.getInt("start_col"),
                         rs.getInt("width"),
@@ -81,6 +82,7 @@ public class PlacementService {
                     placement.title(),
                     placement.content(),
                     placement.targetUrl(),
+                    placement.imageUrl(),
                     placement.startRow(),
                     placement.startCol(),
                     placement.width(),
@@ -302,15 +304,16 @@ public class PlacementService {
         String targetUrl = request.targetUrl() == null ? "" : request.targetUrl();
 
         Long adId = jdbc.queryForObject("""
-            INSERT INTO ads (rental_id, title, content, target_url)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO ads (rental_id, title, content, target_url, image_url)
+            VALUES (?, ?, ?, ?, ?)
             RETURNING id
             """,
                 Long.class,
                 firstRentalId,
                 request.title(),
                 content,
-                targetUrl
+                targetUrl,
+                request.imageUrl()
         );
 
         String color = request.color() == null ? "#7667E8" : request.color();
@@ -375,6 +378,7 @@ public class PlacementService {
                 request.title(),
                 content,
                 targetUrl,
+                request.imageUrl(),
                 request.startRow(),
                 request.startCol(),
                 request.width(),

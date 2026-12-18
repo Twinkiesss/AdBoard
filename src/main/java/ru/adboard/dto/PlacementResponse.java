@@ -11,6 +11,7 @@ public record PlacementResponse(
         String title,
         String content,
         String targetUrl,
+        String imageUrl,
         int startRow,
         int startCol,
         int width,

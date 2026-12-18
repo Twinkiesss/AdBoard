@@ -51,6 +51,7 @@ function App() {
   const [placementWidth, setPlacementWidth] = useState(2);
   const [placementHeight, setPlacementHeight] = useState(2);
   const [placementTitle, setPlacementTitle] = useState('');
+  const [placementImage, setPlacementImage] = useState(null);
   const [placementColor, setPlacementColor] = useState('#7667E8');
   const [placementDays, setPlacementDays] = useState(10);
   const [placementStart, setPlacementStart] = useState(null);
@@ -407,6 +408,41 @@ function App() {
     setBusy(true);
 
     try {
+      let imageUrl = null;
+
+      if (placementImage) {
+        const formData = new FormData();
+        formData.append('file', placementImage);
+
+        const uploadResponse = await fetch(`${API}/uploads/images`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData
+        });
+
+        const uploadRaw = await uploadResponse.text();
+        let uploadBody = null;
+
+        try {
+          uploadBody = uploadRaw ? JSON.parse(uploadRaw) : null;
+        } catch {
+          uploadBody = null;
+        }
+
+        if (!uploadResponse.ok) {
+          throw new Error(
+            uploadBody?.message ||
+            uploadBody?.error ||
+            `Не удалось загрузить изображение (${uploadResponse.status})`
+          );
+        }
+
+        imageUrl = uploadBody?.imageUrl;
+        if (!imageUrl) {
+          throw new Error('Сервер не вернул адрес загруженного изображения');
+        }
+      }
+
       await request('/placements', {
         method: 'POST',
         body: JSON.stringify({
@@ -419,13 +455,15 @@ function App() {
           title: placementTitle.trim(),
           content: '',
           color: placementColor,
-          targetUrl: ''
+          targetUrl: '',
+          imageUrl
         })
       });
 
       toast('Объявление размещено. Занятые клетки перекрыты, свободные — арендованы.');
       setPlacementStart(null);
       setPlacementTitle('');
+      setPlacementImage(null);
 
       await loadBoard();
       await loadPlacements();
@@ -793,7 +831,23 @@ function App() {
                                 style={{
                                   gridColumn: cell.colNum,
                                   gridRow: cell.rowNum,
-                                  background: p.color,
+                                  backgroundColor: p.color || '#7667E8',
+                                  backgroundImage: p.imageUrl
+                                    ? `url("${p.imageUrl}")`
+                                    : 'none',
+                                  backgroundSize: p.imageUrl
+                                    ? `${p.width * 100}% ${p.height * 100}%`
+                                    : 'auto',
+                                  backgroundPosition: p.imageUrl
+                                    ? `${p.width > 1
+                                        ? ((cell.colNum - p.startCol) / (p.width - 1)) * 100
+                                        : 0}% ${p.height > 1
+                                        ? ((cell.rowNum - p.startRow) / (p.height - 1)) * 100
+                                        : 0}%`
+                                    : 'center',
+                                  backgroundRepeat: 'no-repeat',
+                                  padding: 0,
+                                  overflow: 'hidden',
                                   zIndex: 3
                                 }}
                                 title={`${p.title} · ячейка ${cell.rowNum}:${cell.colNum}. Нажмите, чтобы выбрать её началом нового размещения.`}
@@ -807,7 +861,7 @@ function App() {
                                   setPrice(null);
                                 }}
                               >
-                                <b>{p.title}</b>
+                                {!p.imageUrl && <b>{p.title}</b>}
                               </button>
                             ))
                           )}
@@ -849,6 +903,33 @@ function App() {
                         placeholder="Например, Магазин цветов"
                         maxLength={128}
                       />
+                    </label>
+
+                    <label>
+                      Изображение объявления (JPG/JPEG, до 10 МБ)
+                      <input
+                        type="file"
+                        accept=".jpg,.jpeg,image/jpeg"
+                        onChange={e => {
+                          const file = e.target.files?.[0] || null;
+                          if (file && file.size > 10 * 1024 * 1024) {
+                            toast('Размер изображения не должен превышать 10 МБ', 'error');
+                            e.target.value = '';
+                            setPlacementImage(null);
+                            return;
+                          }
+                          if (file && file.type && file.type !== 'image/jpeg') {
+                            toast('Можно загрузить только JPG/JPEG', 'error');
+                            e.target.value = '';
+                            setPlacementImage(null);
+                            return;
+                          }
+                          setPlacementImage(file);
+                        }}
+                      />
+                      {placementImage && (
+                        <small className="muted">Выбрано: {placementImage.name}</small>
+                      )}
                     </label>
 
                     <label>
